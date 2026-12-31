@@ -1,4 +1,4 @@
-// Package openai implements the inference.provider/v1 contract for the
+// Package openai implements the ext.intelligence.inference/v1 contract for the
 // OpenAI API. wire.go handles OpenAI-specific request/response encoding.
 package client
 
@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 // chatMessage maps an inference.Message to an OpenAI chat message.
@@ -187,7 +187,7 @@ func marshalChatRequest(req inference.GenerationRequest, stream bool) ([]byte, e
 		Messages:   messages,
 		Tools:      tools,
 		ToolChoice: toolChoice,
-		MaxTokens:  req.MaxOutputTokens,
+		MaxTokens:  int(req.MaxOutputTokens),
 		Stream:     stream,
 	}
 	if stream {
@@ -277,7 +277,7 @@ func parseEmbedResponse(raw []byte) (inference.EmbeddingResponse, error) {
 	embeddings := make([]inference.Embedding, 0, len(er.Data))
 	for _, d := range er.Data {
 		embeddings = append(embeddings, inference.Embedding{
-			Index:  d.Index,
+			Index:  int64(d.Index),
 			Vector: d.Embedding,
 		})
 	}
@@ -470,7 +470,7 @@ func (p *Provider) streamEvents(ctx context.Context, path string, body []byte, s
 				Total:  int64(chunk.Usage.TotalTokens),
 			}
 			u := final.Usage
-			if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: &u}); err != nil {
+			if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: u}); err != nil {
 				return final, err
 			}
 		}
@@ -482,7 +482,7 @@ func (p *Provider) streamEvents(ctx context.Context, path string, body []byte, s
 			var delta string
 			if err := json.Unmarshal(cc.Delta.Content, &delta); err == nil && delta != "" {
 				text.WriteString(delta)
-				if err := emit(inference.GenerationEvent{Kind: inference.EventKindTextDelta, Text: delta, Index: cc.Index}); err != nil {
+				if err := emit(inference.GenerationEvent{Kind: inference.EventKindTextDelta, Text: delta, Index: int64(cc.Index)}); err != nil {
 					return final, err
 				}
 			}
@@ -509,7 +509,7 @@ func (p *Provider) streamEvents(ctx context.Context, path string, body []byte, s
 				c.name = tc.Function.Name
 			}
 			c.args.WriteString(tc.Function.Arguments)
-			ev := inference.GenerationEvent{Kind: inference.EventKindToolDelta, Index: i, CallID: c.id, ToolName: c.name, ArgumentsDelta: tc.Function.Arguments}
+			ev := inference.GenerationEvent{Kind: inference.EventKindToolDelta, Index: int64(i), CallID: c.id, ToolName: c.name, ArgumentsDelta: tc.Function.Arguments}
 			if err := emit(ev); err != nil {
 				return final, err
 			}
@@ -534,12 +534,12 @@ func (p *Provider) streamEvents(ctx context.Context, path string, body []byte, s
 			return final, err
 		}
 		final.Message.ToolCalls = append(final.Message.ToolCalls, call)
-		if err := emit(inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: i, CallID: call.ID, ToolName: call.Name, Call: &call}); err != nil {
+		if err := emit(inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: int64(i), CallID: call.ID, ToolName: call.Name, Call: call}); err != nil {
 			return final, err
 		}
 	}
 	done := final
-	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: &done}); err != nil {
+	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: done}); err != nil {
 		return final, err
 	}
 	return final, nil

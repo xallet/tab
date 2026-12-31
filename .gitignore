@@ -1,0 +1,5 @@
+# What go build leaves in an AI adapter's directory.
+/anthropic/anthropic
+/gemini/gemini
+/ollama/ollama
+/openai/openai

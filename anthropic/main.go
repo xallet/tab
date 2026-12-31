@@ -14,8 +14,7 @@ import (
 	"strings"
 	"time"
 
-	ginference "github.com/webong/ext/src/ctn/inference"
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 type provider struct {
@@ -66,7 +65,7 @@ func (p *provider) payload(r inference.GenerationRequest, stream bool) ([]byte, 
 			case inference.PartKindText:
 				content = append(content, map[string]any{"type": "text", "text": part.Text})
 			case inference.PartKindImage:
-				if m.Role != inference.RoleUser || part.Reference != nil || !supportedImage(part.MediaType) {
+				if m.Role != inference.RoleUser || part.Reference.Present() || !supportedImage(part.MediaType) {
 					return nil, inference.ErrUnsupported
 				}
 				content = append(content, map[string]any{"type": "image", "source": map[string]any{"type": "base64", "media_type": part.MediaType, "data": base64.StdEncoding.EncodeToString(part.Data)}})
@@ -359,7 +358,7 @@ func run(args []string) error {
 			return err
 		}
 		defer p.Close()
-		return ginference.ServeCurrentExecutable(context.Background(), "anthropic", "1.0.0", p, func(ctx context.Context, _ ginference.Request) error { return ctx.Err() })
+		return inference.Serve(context.Background(), "anthropic", "1.0.0", p)
 	default:
 		return inference.ErrUnsupported
 	}

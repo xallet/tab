@@ -1,4 +1,4 @@
-// Package openai implements the inference.provider/v1 contract for the
+// Package openai implements the ext.intelligence.inference/v1 contract for the
 // OpenAI API. It is an Ext plugin guest served over JSON-line stdio.
 //
 // Security properties:
@@ -19,8 +19,8 @@ import (
 	"log/slog"
 	"os"
 
+	"xallet.app/tab/inference"
 	"xallet.app/tab/openai/client"
-	ginference "github.com/webong/ext/src/ctn/inference"
 )
 
 func main() {
@@ -72,14 +72,5 @@ func serve() error {
 	}
 	defer provider.Close()
 
-	return ginference.ServeCurrentExecutable(ctx, "openai", "1.0.0", provider, authorize)
-}
-
-func authorize(ctx context.Context, req ginference.Request) error {
-	if err := ctx.Err(); err != nil {
-		return ctx.Err()
-	}
-	// Authorization is explicit: the caller must be admitted by the host.
-	// The adapter does not perform implicit authorization.
-	return nil
+	return inference.Serve(ctx, "openai", "1.0.0", provider)
 }

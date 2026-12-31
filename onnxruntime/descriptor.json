@@ -6,7 +6,7 @@
   },
   "contracts": [
     {
-      "name": "model.tensor",
+      "name": "ext.intelligence.tensor",
       "version": "v1",
       "operations": [
         {

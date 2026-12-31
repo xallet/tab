@@ -9,6 +9,35 @@ private let pluginID = "coreml"
 private let pluginVersion = "1.0.0"
 private let maxTensorBytes = 16 << 20
 
+private let contractName = "ext.intelligence.tensor"
+private let contractVersion = "v1"
+
+/// The ext.io/v1 envelope an infer request travels in.
+private struct RequestEnvelope: Decodable {
+    let apiVersion: String
+    let kind: String
+    let verb: String
+    let capability: String
+    let claim: String
+    let data: InferRequest
+
+    func open() throws -> InferRequest {
+        guard apiVersion == "ext.io/v1", kind == "request", verb == "execute",
+              capability == "\(contractName)/\(contractVersion)",
+              !claim.isEmpty, claim.utf8.count <= 1024,
+              !claim.utf8.contains(where: { $0 < 0x20 || $0 == 0x7f }) else { throw RequestError.invalid }
+        return data
+    }
+}
+
+private struct ResponseEnvelope: Encodable {
+    let apiVersion = "ext.io/v1"
+    let kind = "response"
+    let verb = "execute"
+    let outcome = "ok"
+    let data: InferResponse
+}
+
 private struct InferRequest: Decodable {
     let root: String
     let reference: String
@@ -58,16 +87,16 @@ private func modelReference(_ value: String) throws -> MLReference {
 }
 
 private func handle(_ call: Call) throws -> Data {
-    guard call.contract == ContractRef(name: "model.tensor", version: "v1"),
+    guard call.contract == ContractRef(name: contractName, version: contractVersion),
           call.operation == "infer", call.surface == "action" else {
-        throw RemoteError(code: "invalid_input", message: "request does not match model.tensor/v1")
+        throw RemoteError(code: "invalid_input", message: "request does not match ext.intelligence.tensor/v1")
     }
     try call.checkDeadline()
 
     let request: InferRequest
     let reference: MLReference
     do {
-        request = try call.decodePayload(InferRequest.self)
+        request = try call.decodePayload(RequestEnvelope.self).open()
         guard request.root.hasPrefix("/"), request.root.utf8.count <= 4096 else {
             throw RequestError.invalid
         }
@@ -83,7 +112,7 @@ private func handle(_ call: Call) throws -> Data {
         let outputs = try MLInference.run(provider: CoreMLProvider(), model: model, inputs: request.inputs)
         try call.checkDeadline()
         try tensorBytes(outputs)
-        return try JSONEncoder().encode(InferResponse(outputs: outputs))
+        return try JSONEncoder().encode(ResponseEnvelope(data: InferResponse(outputs: outputs)))
     } catch {
         throw RemoteError(code: "native_failure", message: "CoreML model inference failed")
     }
@@ -93,7 +122,7 @@ guard CommandLine.arguments.count == 2, CommandLine.arguments[1] == "run" else {
 do {
     let descriptor = Descriptor(
         identity: Identity(id: pluginID, revision: try executableDigest(), version: pluginVersion),
-        contracts: [Contract(name: "model.tensor", version: "v1",
+        contracts: [Contract(name: contractName, version: contractVersion,
                              operations: [Operation(name: "infer", surface: "action")])]
     )
     let guest = try Guest(descriptor: descriptor, handler: { call in try handle(call) })

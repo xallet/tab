@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 func userRequest() inference.GenerationRequest {
@@ -54,14 +54,14 @@ func TestStreamEmitsToolCallsUsageAndCompleted(t *testing.T) {
 	}
 	var kinds []string
 	for _, ev := range events {
-		kinds = append(kinds, ev.Kind)
+		kinds = append(kinds, string(ev.Kind))
 	}
 	want := "started text.delta text.delta tool.delta tool.delta usage tool.completed completed"
 	if got := strings.Join(kinds, " "); got != want {
 		t.Fatalf("events %q, want %q", got, want)
 	}
 	last := events[len(events)-1].Response
-	if last == nil || last.StopReason != inference.FinishReasonToolCalls || last.Usage.Total != 8 {
+	if last.Model == "" || last.StopReason != inference.FinishReasonToolCalls || last.Usage.Total != 8 {
 		t.Fatalf("completed response %+v", last)
 	}
 	if len(resp.Message.Parts) != 1 || resp.Message.Parts[0].Text != "Looking" {

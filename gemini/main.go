@@ -15,8 +15,7 @@ import (
 	"strings"
 	"time"
 
-	ginference "github.com/webong/ext/src/ctn/inference"
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 var modelName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$`)
@@ -40,6 +39,7 @@ func (p *provider) Info(ctx context.Context) (inference.ProviderInfo, error) {
 	return inference.ProviderInfo{ID: "gemini", Name: "Gemini", Version: "1.0.0", Stability: inference.StabilityStable, Modalities: []inference.Modality{inference.ModalityText, inference.ModalityImage}, Capabilities: []inference.Capability{inference.CapabilityGenerate, inference.CapabilityStream, inference.CapabilityEmbed, inference.CapabilityToolProposal, inference.CapabilityStructuredOutput, inference.CapabilityModelListing}, Limits: inference.Limits{MaxBytes: 32 << 20}, Protocol: map[string]string{"endpoint": p.endpoint, "auth": "x-goog-api-key"}}, nil
 }
 func (p *provider) Close() error { return nil }
+
 // generationOptions go into generationConfig and topOptions beside it; any other request
 // option is refused rather than dropped.
 var (
@@ -88,7 +88,7 @@ func (p *provider) payload(r inference.GenerationRequest) ([]byte, error) {
 			case inference.PartKindReasoning:
 				out = map[string]any{"text": part.Text, "thought": true}
 			case inference.PartKindImage:
-				if m.Role != inference.RoleUser || part.Reference != nil || !supportedImage(part.MediaType) {
+				if m.Role != inference.RoleUser || part.Reference.Present() || !supportedImage(part.MediaType) {
 					return nil, inference.ErrUnsupported
 				}
 				out = map[string]any{"inlineData": map[string]any{"mimeType": part.MediaType, "data": base64.StdEncoding.EncodeToString(part.Data)}}
@@ -285,7 +285,7 @@ func appendPart(m *inference.Message, part apiPart) (inference.GenerationEvent, 
 		}
 		tc := inference.ToolCall{ID: id, Name: call.Name, Arguments: args, ProviderData: originData(part.ThoughtSignature)}
 		m.ToolCalls = append(m.ToolCalls, tc)
-		return inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: len(m.ToolCalls) - 1, CallID: tc.ID, ToolName: tc.Name, Call: &tc}, nil
+		return inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: int64(len(m.ToolCalls) - 1), CallID: tc.ID, ToolName: tc.Name, Call: tc}, nil
 	case part.Text != nil:
 		kind, event := inference.PartKindText, inference.EventKindTextDelta
 		if part.Thought {
@@ -299,7 +299,7 @@ func appendPart(m *inference.Message, part apiPart) (inference.GenerationEvent, 
 		} else {
 			m.Parts = append(m.Parts, inference.Part{Kind: kind, Text: *part.Text, ProviderData: originData(part.ThoughtSignature)})
 		}
-		return inference.GenerationEvent{Kind: event, Index: len(m.Parts) - 1, Text: *part.Text}, nil
+		return inference.GenerationEvent{Kind: event, Index: int64(len(m.Parts) - 1), Text: *part.Text}, nil
 	case part.ThoughtSignature != "":
 		// A signature on its own (as the last streamed piece can be) belongs to the part before.
 		if n := len(m.Parts); n > 0 {
@@ -416,7 +416,7 @@ func run(args []string) error {
 			return err
 		}
 		defer p.Close()
-		return ginference.ServeCurrentExecutable(context.Background(), "gemini", "1.0.0", p, func(ctx context.Context, _ ginference.Request) error { return ctx.Err() })
+		return inference.Serve(context.Background(), "gemini", "1.0.0", p)
 	default:
 		return inference.ErrUnsupported
 	}

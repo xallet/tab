@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 // streamEvent is one server-sent event of a streamed Messages API response.
@@ -118,16 +118,16 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 			switch ev.Delta.Type {
 			case "text_delta":
 				ob.text.WriteString(ev.Delta.Text)
-				event = inference.GenerationEvent{Kind: inference.EventKindTextDelta, Index: ev.Index, Text: ev.Delta.Text}
+				event = inference.GenerationEvent{Kind: inference.EventKindTextDelta, Index: int64(ev.Index), Text: ev.Delta.Text}
 			case "thinking_delta":
 				ob.text.WriteString(ev.Delta.Thinking)
-				event = inference.GenerationEvent{Kind: inference.EventKindReasoningDelta, Index: ev.Index, Text: ev.Delta.Thinking}
+				event = inference.GenerationEvent{Kind: inference.EventKindReasoningDelta, Index: int64(ev.Index), Text: ev.Delta.Thinking}
 			case "signature_delta":
 				ob.b.Signature += ev.Delta.Signature
 				continue
 			case "input_json_delta":
 				ob.args.WriteString(ev.Delta.PartialJSON)
-				event = inference.GenerationEvent{Kind: inference.EventKindToolDelta, Index: ev.Index, CallID: ob.b.ID, ToolName: ob.b.Name, ArgumentsDelta: ev.Delta.PartialJSON}
+				event = inference.GenerationEvent{Kind: inference.EventKindToolDelta, Index: int64(ev.Index), CallID: ob.b.ID, ToolName: ob.b.Name, ArgumentsDelta: ev.Delta.PartialJSON}
 			default:
 				continue // a delta kind this adapter does not know carries nothing it maps
 			}
@@ -149,7 +149,7 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 				}
 				ob.b.Input = json.RawMessage(args)
 				call := inference.ToolCall{ID: ob.b.ID, Name: ob.b.Name, Arguments: ob.b.Input}
-				if err := emit(inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: ev.Index, CallID: call.ID, ToolName: call.Name, Call: &call}); err != nil {
+				if err := emit(inference.GenerationEvent{Kind: inference.EventKindToolCompleted, Index: int64(ev.Index), CallID: call.ID, ToolName: call.Name, Call: call}); err != nil {
 					return inference.GenerationResponse{}, err
 				}
 			}
@@ -162,7 +162,7 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 			if ev.Usage != nil {
 				usage.Output = ev.Usage.Output
 				u := usage.usage()
-				if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: &u}); err != nil {
+				if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: u}); err != nil {
 					return inference.GenerationResponse{}, err
 				}
 			}
@@ -196,7 +196,7 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 		return inference.GenerationResponse{}, err
 	}
 	done := out
-	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: &done}); err != nil {
+	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: done}); err != nil {
 		return inference.GenerationResponse{}, err
 	}
 	return out, nil

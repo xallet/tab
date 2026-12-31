@@ -19,7 +19,7 @@ using (var executable = File.OpenRead(binary))
     revision = Convert.ToHexString(SHA256.HashData(executable)).ToLowerInvariant();
 var identity = new { id = "onnxruntime", revision, version = "1.0.0" };
 var descriptor = new { apiVersion = ApiVersion, identity,
-    contracts = new[] { new { name = "model.tensor", version = "v1",
+    contracts = new[] { new { name = "ext.intelligence.tensor", version = "v1",
         operations = new[] { new { name = "infer", surface = "action" } } } } };
 
 try
@@ -58,20 +58,21 @@ try
                     request.GetProperty("plugin").GetProperty("id").GetString() != identity.id ||
                     request.GetProperty("plugin").GetProperty("revision").GetString() != identity.revision ||
                     request.GetProperty("plugin").GetProperty("version").GetString() != identity.version ||
-                    request.GetProperty("contract").GetProperty("name").GetString() != "model.tensor" ||
+                    request.GetProperty("contract").GetProperty("name").GetString() != "ext.intelligence.tensor" ||
                     request.GetProperty("contract").GetProperty("version").GetString() != "v1")
                 {
                     Write(output, new { apiVersion = ApiVersion, id,
-                        error = new { code = "invalid_input", message = "request does not match model.tensor/v1" } });
+                        error = new { code = "invalid_input", message = "request does not match ext.intelligence.tensor/v1" } });
                 }
                 else
                 {
                     try
                     {
-                        var body = request.GetProperty("payload").Deserialize<InferRequest>(jsonOptions)
+                        var body = request.GetProperty("payload").Deserialize<RequestEnvelope>(jsonOptions)
                             ?? throw new InvalidDataException("missing payload");
-                        var tensors = Infer(body);
-                        Write(output, new { apiVersion = ApiVersion, id, payload = new { outputs = tensors } });
+                        var tensors = Infer(Open(body));
+                        Write(output, new { apiVersion = ApiVersion, id, payload = new { apiVersion = "ext.io/v1",
+                            kind = "response", verb = "execute", outcome = "ok", data = new { outputs = tensors } } });
                     }
                     catch (Exception error) when (error is InvalidDataException or JsonException or ArgumentException)
                     {
@@ -106,6 +107,17 @@ void Write(Stream output, object frame)
     output.Write(data);
     output.WriteByte((byte)'\n');
     output.Flush();
+}
+
+// The data of the ext.io/v1 envelope an infer request travels in.
+static InferRequest Open(RequestEnvelope envelope)
+{
+    if (envelope.ApiVersion != "ext.io/v1" || envelope.Kind != "request" || envelope.Verb != "execute" ||
+        envelope.Capability != "ext.intelligence.tensor/v1" || string.IsNullOrEmpty(envelope.Claim) ||
+        System.Text.Encoding.UTF8.GetByteCount(envelope.Claim) > 1024 ||
+        envelope.Claim.Any(c => c < 0x20 || c == 0x7f) || envelope.Data is null)
+        throw new InvalidDataException("invalid request envelope");
+    return envelope.Data;
 }
 
 TensorWire[] Infer(InferRequest body)
@@ -193,5 +205,7 @@ TensorWire[] Infer(InferRequest body)
 static bool SafePart(string value) => value.Length is > 0 and <= 128 &&
     Regex.IsMatch(value, @"^[A-Za-z0-9][A-Za-z0-9._-]*$") && value is not "." and not "..";
 
+sealed record RequestEnvelope(string? ApiVersion, string? Kind, string? Verb, string? Capability,
+    string? Claim, InferRequest? Data);
 sealed record InferRequest(string Root, string Reference, TensorWire[] Inputs);
 sealed record TensorWire(int[] Shape, byte[] Data, string Format);

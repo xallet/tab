@@ -18,7 +18,7 @@
       "runtime": "argv",
       "artifact": "main",
       "protocols": [
-        "inference.provider/v1"
+        "ext.intelligence.inference/v1"
       ]
     },
     {
@@ -26,12 +26,12 @@
       "runtime": "argv",
       "artifact": "main-windows",
       "protocols": [
-        "inference.provider/v1"
+        "ext.intelligence.inference/v1"
       ]
     }
   ],
   "metadata": {
-    "inference.provider/v1": {
+    "ext.intelligence.inference/v1": {
       "description": "OpenAI-compatible inference provider (chat completions, embeddings, speech, transcription)",
       "display_name": "OpenAI",
       "go_entry": "."
@@ -45,7 +45,7 @@
   },
   "contracts": [
     {
-      "name": "inference.provider",
+      "name": "ext.intelligence.inference",
       "version": "v1",
       "operations": [
         {
