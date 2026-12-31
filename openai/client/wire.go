@@ -1,4 +1,4 @@
-// Package openai implements the inference.provider/v1 contract for the
+// Package openai implements the ext.intelligence.inference/v1 contract for the
 // OpenAI API. wire.go handles OpenAI-specific request/response encoding.
 package client
 

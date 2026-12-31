@@ -1,5 +1,5 @@
 `v1` is an unmodified copy of `tests/fixtures/intelligence/inference/v1` in
-webong/ext at `0c4a8d8c4d3b03a714a8beee2c24fb9a6913ee96`, and `../contract_gen.go`
+webong/ext at `99b12b15573d3b877b873c31fb1b8fd5426a55f5`, and `../contract_gen.go`
 is generated from it. To update, copy the files from one ext commit, change the
 commit above, regenerate from the ext checkout and run `go test ./inference/...`:
 

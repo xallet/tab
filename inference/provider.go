@@ -1,5 +1,5 @@
 // Package inference is what the AI adapters share: the types of ext's
-// inference.provider/v1, the interfaces an adapter implements, and Serve, which
+// ext.intelligence.inference/v1, the interfaces an adapter implements, and Serve, which
 // runs an adapter as an ext plugin guest.
 //
 // contract_gen.go is generated from ext's contract and rules.go checks what its

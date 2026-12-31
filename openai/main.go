@@ -1,4 +1,4 @@
-// Package openai implements the inference.provider/v1 contract for the
+// Package openai implements the ext.intelligence.inference/v1 contract for the
 // OpenAI API. It is an Ext plugin guest served over JSON-line stdio.
 //
 // Security properties:

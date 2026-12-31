@@ -1,6 +1,6 @@
 # Core ML provider
 
-This Swift guest implements `model.tensor/v1` as the `coreml` provider. It
+This Swift guest implements `ext.intelligence.tensor/v1` as the `coreml` provider. It
 uses the published `ExtPluginGuest` SDK for the plugin protocol and loads
 verified models through the published macOS `ExtML` library. The SwiftPM
 manifest pins an `ext-macos` distribution commit and has no workspace path, so
@@ -23,7 +23,7 @@ source can serve `out/index.json` and its ZIP on the same HTTPS origin; an
 installer uses `ext source add`, `ext install --source`, then
 `ext package trust coreml`.
 
-The package's `ext.json` declares `model.tensor/v1`. Ext installs it into the
+The package's `ext.json` declares `ext.intelligence.tensor/v1`. Ext installs it into the
 shared package registry and reports that capability without a CTN-specific
 installation route. CTN opens it through Ext's shared
 package store when a caller selects `coreml`, and the guest runs the model with

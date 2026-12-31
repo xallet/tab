@@ -1,6 +1,6 @@
 # ONNX Runtime provider
 
-This adapter owns the Windows and Linux `model.tensor/v1` guests. They expose
+This adapter owns the Windows and Linux `ext.intelligence.tensor/v1` guests. They expose
 the `onnxruntime` provider over Ext JSON lines, verify local model bundles and
 artifact hashes, and run bounded CPU inference. CTN chooses the provider and
 model; installation does not grant trust.
@@ -23,7 +23,7 @@ unchanged.
 Seal the executable using Ext and this adapter’s descriptor:
 
 ```sh
-ext package pack --descriptor descriptor.json --protocol model.tensor/v1 \
+ext package pack --descriptor descriptor.json --protocol ext.intelligence.tensor/v1 \
   --os linux --arch amd64 --binary out/linux-x64/Ext.ML.Linux.Guest \
   --output out/onnxruntime.linux-amd64
 ext package install out/onnxruntime.linux-amd64

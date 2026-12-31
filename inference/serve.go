@@ -24,7 +24,7 @@ const (
 	audioChunk = 64 << 10
 )
 
-// Serve runs the provider as an inference.provider/v1 guest over stdio until
+// Serve runs the provider as an ext.intelligence.inference/v1 guest over stdio until
 // the host closes it. The guest's revision is the digest of its executable.
 func Serve(ctx context.Context, id, version string, provider Provider) error {
 	revision, err := executableDigest()
@@ -118,10 +118,10 @@ func register(identity plugin.Identity, provider Provider) (*author.Registry, er
 		observation(registry, OperationModels, func(ctx context.Context, _ Empty) (ModelList, error) {
 			lister, ok := provider.(ModelLister)
 			if !ok {
-				return nil, ErrUnsupported
+				return ModelList{}, ErrUnsupported
 			}
 			models, err := lister.ListModels(ctx)
-			return append(ModelList{}, models...), err
+			return ModelList{Models: append([]ModelInfo{}, models...)}, err
 		}),
 		action(registry, OperationClose, func(context.Context, Empty) (Empty, error) {
 			return Empty{}, errors.Join(streams.Close(), provider.Close())
@@ -143,10 +143,16 @@ func streaming[I any](registry *author.Registry, name string, handle func(contex
 }
 
 func operation[I, O any](registry *author.Registry, declared plugin.Operation, handle func(context.Context, I) (O, error)) error {
-	method := author.Method[I, O]{Contract: plugin.ContractRef{Name: ContractName, Version: ContractVersion}, Operation: declared}
-	return author.Register(registry, method, func(ctx context.Context, _ plugin.Request, input I) (O, error) {
-		output, err := handle(ctx, input)
-		return output, wireError(err)
+	method := author.Method[RequestEnvelope[I], ResponseEnvelope[O]]{
+		Contract: plugin.ContractRef{Name: ContractName, Version: ContractVersion}, Operation: declared,
+		ValidateInput: func(request RequestEnvelope[I]) error {
+			_, err := request.Open(declared.Name)
+			return err
+		},
+	}
+	return author.Register(registry, method, func(ctx context.Context, _ plugin.Request, request RequestEnvelope[I]) (ResponseEnvelope[O], error) {
+		output, err := handle(ctx, *request.Data)
+		return NewResponse(declared.Name, output), wireError(err)
 	})
 }
 

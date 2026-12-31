@@ -8,10 +8,10 @@ let package = Package(
         .executable(name: "ext-coreml-guest", targets: ["ExtCoreMLGuest"]),
     ],
     dependencies: [
-        // ext-macos-0.1.0 on dist/ext-macos. SwiftPM cannot resolve this
+        // ext-macos-0.7.0 on dist/ext-macos. SwiftPM cannot resolve this
         // distribution's prefixed tag as a version, so pin its commit.
         .package(url: "https://github.com/webong/ext.git",
-                 revision: "a1e69d860f610a5a0c1567a18c61fbc03780c9d8"),
+                 revision: "f39a0c91079bf69a5d5755134a77495e49e930aa"),
     ],
     targets: [
         .executableTarget(name: "ExtCoreMLGuest", dependencies: [

@@ -57,9 +57,14 @@ func open(t *testing.T, provider Provider) host {
 }
 
 func call[O any](h host, operation string, input any) (O, error) {
-	return author.Call(context.Background(), h, author.Method[any, O]{
+	response, err := author.Call(context.Background(), h, author.Method[RequestEnvelope[any], ResponseEnvelope[O]]{
 		Contract: plugin.ContractRef{Name: ContractName, Version: ContractVersion}, Operation: plugin.Operation{Name: operation},
-	}, input)
+	}, NewRequest(operation, "call-1", input))
+	if err != nil {
+		var none O
+		return none, err
+	}
+	return response.Open(operation)
 }
 
 func openStream(t *testing.T, h host, operation string, input any) *stream.Client {
@@ -161,7 +166,7 @@ func TestOperationsReachTheProvider(t *testing.T) {
 	if response, err := call[GenerationResponse](h, OperationGenerate, GenerationRequest{Model: "m"}); err != nil || response.Model != "m" || response.Text() != "hi" {
 		t.Errorf("generate: %+v, %v", response, err)
 	}
-	if models, err := call[json.RawMessage](h, OperationModels, Empty{}); err != nil || string(models) != "[]" {
+	if models, err := call[json.RawMessage](h, OperationModels, Empty{}); err != nil || string(models) != `{"models":[]}` {
 		t.Errorf("no models are %s, %v", models, err)
 	}
 	if _, err := call[Empty](h, OperationClose, Empty{}); err != nil {

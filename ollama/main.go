@@ -1,4 +1,4 @@
-// Package ollama implements the inference.provider/v1 contract for the
+// Package ollama implements the ext.intelligence.inference/v1 contract for the
 // Ollama API. It is an Ext plugin guest served over JSON-line stdio.
 //
 // Security properties:
