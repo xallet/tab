@@ -1,0 +1,24 @@
+{
+  "apiVersion": "ext.io.pc/v1",
+  "identity": {
+    "id": "safari-mcp",
+    "version": "0.1.0",
+    "revision": ""
+  },
+  "contracts": [
+    {
+      "name": "display.engine",
+      "version": "v1",
+      "operations": [
+        {"name": "inspect"},
+        {"name": "connect"},
+        {"name": "call"},
+        {"name": "authorize"},
+        {"name": "health"},
+        {"name": "disconnect"},
+        {"name": "events"},
+        {"name": "material"}
+      ]
+    }
+  ]
+}
