@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 // Stream runs a generation with streamGenerateContent's server-sent events. It emits
@@ -89,7 +89,7 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 		if c.Usage != nil {
 			out.Usage = c.usage()
 			u := out.Usage
-			if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: &u}); err != nil {
+			if err := emit(inference.GenerationEvent{Kind: inference.EventKindUsage, Usage: u}); err != nil {
 				return inference.GenerationResponse{}, err
 			}
 		}
@@ -104,7 +104,7 @@ func (p *provider) Stream(ctx context.Context, r inference.GenerationRequest, si
 		return inference.GenerationResponse{}, err
 	}
 	done := out
-	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: &done}); err != nil {
+	if err := emit(inference.GenerationEvent{Kind: inference.EventKindCompleted, Response: done}); err != nil {
 		return inference.GenerationResponse{}, err
 	}
 	return out, nil
@@ -159,7 +159,7 @@ func (p *provider) Embed(ctx context.Context, r inference.EmbeddingRequest) (inf
 	}
 	out := inference.EmbeddingResponse{Model: r.Model}
 	for i, e := range result.Embeddings {
-		out.Embeddings = append(out.Embeddings, inference.Embedding{Index: i, Vector: e.Values})
+		out.Embeddings = append(out.Embeddings, inference.Embedding{Index: int64(i), Vector: e.Values})
 	}
 	return out, out.Validate()
 }

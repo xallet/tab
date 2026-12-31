@@ -9,7 +9,7 @@ import (
 	"net/textproto"
 	"strings"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 // speechRequest is OpenAI's /audio/speech request.
@@ -114,7 +114,7 @@ func parseTranscription(raw []byte) (inference.TranscriptionResponse, error) {
 	}
 	resp := inference.TranscriptionResponse{Text: tr.Text, Language: tr.Language, DurationSeconds: tr.Duration}
 	for _, s := range tr.Segments {
-		resp.Segments = append(resp.Segments, inference.TranscriptionSegment{ID: s.ID, Text: s.Text, Start: s.Start, End: s.End})
+		resp.Segments = append(resp.Segments, inference.TranscriptionSegment{ID: int64(s.ID), Text: s.Text, Start: s.Start, End: s.End})
 	}
 	for _, w := range tr.Words {
 		resp.Words = append(resp.Words, inference.TranscriptionWord{Word: w.Word, Start: w.Start, End: w.End})

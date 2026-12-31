@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 func request() inference.GenerationRequest {
@@ -52,7 +52,7 @@ func TestStream(t *testing.T) {
 	var kinds []string
 	var last inference.GenerationEvent
 	resp, err := p.Stream(context.Background(), request(), inference.SinkFunc(func(_ context.Context, ev inference.GenerationEvent) error {
-		kinds = append(kinds, ev.Kind)
+		kinds = append(kinds, string(ev.Kind))
 		last = ev
 		return nil
 	}))
@@ -63,7 +63,7 @@ func TestStream(t *testing.T) {
 	if got := strings.Join(kinds, " "); got != want {
 		t.Fatalf("events %q, want %q", got, want)
 	}
-	if last.Response == nil || last.Response.StopReason != inference.FinishReasonToolCalls {
+	if last.Response.Model == "" || last.Response.StopReason != inference.FinishReasonToolCalls {
 		t.Fatalf("completed %+v", last.Response)
 	}
 	if resp.Usage.Input != 10 || resp.Usage.Output != 20 {

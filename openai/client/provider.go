@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	inference "github.com/webong/ext/res/int/inference"
+	"xallet.app/tab/inference"
 )
 
 // Provider is an OpenAI-compatible inference provider.

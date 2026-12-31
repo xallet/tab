@@ -8,7 +8,7 @@ Ext adapters for browsers and AI.
 | Chromium-based browsers | `chrome`, `edge`, `brave`, `vivaldi`, `opera`, `whale`, `arc`, `comet`, `dia`, `atlas`, `helium` |
 | Firefox-based browsers | `zen`, `floorp`, `waterfox`, `librewolf` |
 | WebKit | `safari` |
-| AI providers | `anthropic`, `openai`, `gemini`, `ollama` |
+| AI providers | `anthropic`, `openai`, `gemini`, `ollama` (`inference` is the contract code they share) |
 | Coding agents | `claude_code`, `codex` |
 | Model runtimes (`model.tensor/v1`) | `coreml`, `onnxruntime` |
 | Display engines (`display.engine/v1`) | `safari_mcp` |

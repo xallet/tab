@@ -8,11 +8,8 @@ github.com/webong/ext/pkg/ext-go/core v0.0.0-20261126231136-89a937e4307d h1:DqK1
 github.com/webong/ext/pkg/ext-go/core v0.0.0-20261126231136-89a937e4307d/go.mod h1:8Fs4CLpEDFuuc6C6/hQGNb8C3nD5CQXviiN32noC2qI=
 github.com/webong/ext/pkg/ext-go/engine v0.4.1-0.20261126231136-89a937e4307d h1:ia8i7sdKueX3Ryu1HpK5B0xhJyGRn+SsCwBsLlh13hA=
 github.com/webong/ext/pkg/ext-go/engine v0.4.1-0.20261126231136-89a937e4307d/go.mod h1:DKFhVDZKxR3FzdjU7gyLu8YJJORtQEOPMw5SYJludLw=
-github.com/webong/ext/res/int v0.2.1-0.20261126231136-89a937e4307d h1:Nu1hPmdF0jqxVDKTguXmCECofnMGQao0XpG4Gw5/7/w=
-github.com/webong/ext/res/int v0.2.1-0.20261126231136-89a937e4307d/go.mod h1:6nfdOsNf28H7XJqzalOZyWEUz0QLxEB075SN5TbVzDg=
 github.com/webong/ext/res/system v0.5.2-0.20261126231136-89a937e4307d h1:+qJkiO3z/8KWXWMeJDRGjpc1L99UQpBEtkmav+QuHhU=
 github.com/webong/ext/res/system v0.5.2-0.20261126231136-89a937e4307d/go.mod h1:wI1YG/Kclwl+eVUvftgJ6YmqgXV6hkceBcCf037hed8=
 github.com/webong/ext/res/web/host v0.2.2-0.20261126231136-89a937e4307d h1:a3RB84mAL/fnjIHvxw/8KdREqcoAWKMLQ3JK5VSQOPo=
 github.com/webong/ext/res/web/host v0.2.2-0.20261126231136-89a937e4307d/go.mod h1:Aoit+JlyaWofKcUuGCThlqCoHGinXGyTyVJP+GJvxZw=
-github.com/webong/ext/src/ctn/inference v0.0.0-20261126231136-89a937e4307d h1:LCqMzt4DbOdU0Y3zH+gamsNa3joEg1vEoEjB/pMJH6A=
-github.com/webong/ext/src/ctn/inference v0.0.0-20261126231136-89a937e4307d/go.mod h1:9548Pt+vBbiK/5VwEN/PEvxaWcEgg8OyUAGq2bD1L48=
+golang.org/x/sys v0.29.0/go.mod h1:/VUhepiaJMQUp4+oa/7Zr1D23ma6VTLIYjOOTFZPUcA=
