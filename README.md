@@ -11,6 +11,7 @@ Ext adapters for browsers and AI.
 | AI providers | `anthropic`, `openai`, `gemini`, `ollama` |
 | Coding agents | `claude_code`, `codex` |
 | Model runtimes (`model.tensor/v1`) | `coreml`, `onnxruntime` |
+| Display engines (`display.engine/v1`) | `safari_mcp` |
 
 ## Relationship to ext
 
