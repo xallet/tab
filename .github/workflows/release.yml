@@ -160,7 +160,8 @@ jobs:
           scripts/release.sh "$ADAPTER" "$version" bin dist
       - name: Install the package
         run: |
-          "$EXT" package install dist/"$ADAPTER"-*-linux-amd64.zip
+          archive=$(ls dist/"$ADAPTER"-*-linux-amd64.zip)
+          "$EXT" package install "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)"
           "$EXT" package trust "$ADAPTER"
           "$EXT" package verify "$ADAPTER"
       - name: Publish
