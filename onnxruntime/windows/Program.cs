@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Webong.Ext.ML.Windows;
+using Ext.ML.Windows;
 
 // Package the published single-file executable as ID onnxruntime, version 1.0.0.
 // Its descriptor revision is the SHA-256 of those exact executable bytes.
@@ -208,7 +208,8 @@ TensorWire[] Infer(InferRequest body)
         try
         {
             using var backend = new SystemMl(modelFile, new MlPolicy(modelFile, device,
-                MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes));
+                MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes,
+                AllowDynamicOutputs: true));
             session = backend.LoadSession();
         }
         catch (MlException error) when (error.Kind is MlExceptionKind.Invalid or MlExceptionKind.Unavailable)

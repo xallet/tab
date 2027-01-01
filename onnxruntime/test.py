@@ -29,10 +29,10 @@ def field(number_, value):
     return varint(number_ << 3 | 2) + varint(len(value)) + value
 
 
-def model(operator):
-    """An ONNX graph that applies one operator to a float32 tensor of shape [1, 2]."""
+def model(operator, fixed=True):
+    """An ONNX graph that applies one operator to a float32 tensor of shape [1, 2], or [1, N] if not fixed."""
     def value(name):
-        shape = field(1, number(1, 1)) + field(1, number(1, 2))
+        shape = field(1, number(1, 1)) + field(1, number(1, 2) if fixed else field(2, "N"))
         return field(1, name) + field(2, field(1, number(1, 1) + field(2, shape)))
     node = field(1, "x") + field(2, "y") + field(4, operator)
     graph = field(1, node) + field(2, "test") + field(11, value("x")) + field(12, value("y"))
@@ -88,9 +88,16 @@ def main():
     assert guest.infer(root, "second", (2, 3)) == (-2, -3)
     assert guest.infer(root, "first", (2, 3)) == (2, 3)
 
-    # The library runs on the CPU only, and a device it can't use is never replaced by the CPU.
+    # A model whose shapes aren't fixed.
+    install(root, "dynamic", model("Neg", fixed=False))
+    assert guest.infer(root, "dynamic", (2, 3)) == (-2, -3)
+
+    # A device the provider can't use is never replaced by the CPU. This build has Core ML's on macOS.
     assert guest.infer(root, "first", (2, 3), device="cpu") == (2, 3)
-    for device in ("gpu", "npu", "neuralEngine", "abacus"):
+    for device in ("gpu", "neuralEngine"):
+        expected = (2, 3) if sys.platform == "darwin" else "invalid_input"
+        assert guest.infer(root, "first", (2, 3), device=device) == expected, device
+    for device in ("npu", "abacus"):
         assert guest.infer(root, "first", (2, 3), device=device) == "invalid_input", device
     assert guest.infer(root, "first", (2, 3)) == (2, 3)
 
