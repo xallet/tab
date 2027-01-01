@@ -13,6 +13,16 @@ The only device is `gpu`, which is also the default; any other is refused with
 the CPU the parts of a model that the card can't. CUDA takes the parts
 that TensorRT can't, before the CPU does.
 
+## Install
+
+For Linux and Windows (x64):
+
+```sh
+ext source add tensorrt https://github.com/xallet/tab/releases/download/tensorrt-v0.1.0/index.json
+ext package install --source tensorrt
+ext package trust tensorrt
+```
+
 ## What it needs
 
 The adapter has none of NVIDIA's or Microsoft's libraries in it. Install the driver and

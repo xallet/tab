@@ -12,6 +12,16 @@ The only device is `gpu`, which is also the default; any other is refused with
 `invalid_input`, and so is a machine where CUDA can't start. ONNX Runtime still runs on
 the CPU the parts of a model that the card can't.
 
+## Install
+
+For Linux and Windows (x64):
+
+```sh
+ext source add cuda https://github.com/xallet/tab/releases/download/cuda-v0.1.0/index.json
+ext package install --source cuda
+ext package trust cuda
+```
+
 ## What it needs
 
 The adapter has none of NVIDIA's or Microsoft's libraries in it. Install the driver and

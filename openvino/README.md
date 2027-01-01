@@ -14,6 +14,16 @@ asked for.
 A device that OpenVINO doesn't find is refused with `invalid_input`, and so is
 `neuralEngine`.
 
+## Install
+
+For Linux (x64, ARM), macOS (Apple silicon) and Windows (x64):
+
+```sh
+ext source add openvino https://github.com/xallet/tab/releases/download/openvino-v0.1.0/index.json
+ext package install --source openvino
+ext package trust openvino
+```
+
 ## OpenVINO itself
 
 The adapter has no OpenVINO in it. Install it from
