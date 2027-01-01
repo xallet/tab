@@ -9,7 +9,7 @@ using Webong.Ext.ML.Windows;
 const string ApiVersion = "ext.io.pc/v1";
 const int MaxFrameBytes = 24 << 20;
 const int MaxTensorBytes = 16 << 20;
-// The last model used, and what its files looked like when it was verified.
+// The last model used, and its device and what its files looked like when it was verified.
 MlSession? session = null;
 var sessionKey = "";
 var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -127,8 +127,10 @@ static InferRequest Open(RequestEnvelope envelope)
 TensorWire[] Infer(InferRequest body)
 {
     if (body.Root is null || !Path.IsPathFullyQualified(body.Root) ||
-        body.Reference is null || body.Inputs is null || body.Inputs.Length is < 1 or > 64)
+        body.Reference is null || body.Inputs is null || body.Inputs.Length is < 1 or > 64 ||
+        body.Device is not (null or "cpu" or "gpu" or "npu" or "neuralEngine"))
         throw new InvalidDataException("invalid inference request");
+    var device = body.Device ?? "cpu";
     var slash = body.Reference.IndexOf('/');
     var at = body.Reference.IndexOf('@');
     if (slash != "onnxruntime".Length || at <= slash + 1 || at == body.Reference.Length - 1 ||
@@ -170,7 +172,7 @@ TensorWire[] Infer(InferRequest body)
         meta.GetProperty("version").GetString() != version)
         throw new InvalidDataException("model identity changed");
     // The loaded model stays the verified one while its manifest and files are untouched.
-    var seen = new List<string> { modelDirectory, Stamp(manifestPath), Encoding.UTF8.GetString(manifestBytes) };
+    var seen = new List<string> { device, modelDirectory, Stamp(manifestPath), Encoding.UTF8.GetString(manifestBytes) };
     string? modelFile = null;
     var files = new List<(string Path, string Digest)>();
     foreach (var artifact in meta.GetProperty("artifacts").EnumerateArray())
@@ -203,9 +205,16 @@ TensorWire[] Infer(InferRequest body)
             if (Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant() != digest)
                 throw new InvalidDataException("model artifact changed");
         }
-        using var backend = new SystemMl(modelFile, new MlPolicy(modelFile,
-            MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes));
-        session = backend.LoadSession();
+        try
+        {
+            using var backend = new SystemMl(modelFile, new MlPolicy(modelFile, device,
+                MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes));
+            session = backend.LoadSession();
+        }
+        catch (MlException error) when (error.Kind is MlExceptionKind.Invalid or MlExceptionKind.Unavailable)
+        {
+            throw new InvalidDataException("this provider can't use the device", error);
+        }
         sessionKey = key;
     }
     var outputs = session.Infer(inputs);
@@ -234,5 +243,5 @@ static bool SafePart(string value) => value.Length is > 0 and <= 128 &&
 
 sealed record RequestEnvelope(string? ApiVersion, string? Kind, string? Verb, string? Capability,
     string? Claim, InferRequest? Data);
-sealed record InferRequest(string Root, string Reference, TensorWire[] Inputs);
+sealed record InferRequest(string Root, string Reference, TensorWire[] Inputs, string? Device);
 sealed record TensorWire(int[] Shape, byte[] Data, string Format);

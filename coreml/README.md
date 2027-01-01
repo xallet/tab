@@ -5,7 +5,8 @@ uses the published `ExtPluginGuest` SDK for the plugin protocol and loads
 verified models through the published macOS `ExtML` library. The SwiftPM
 manifest pins an `ext-macos` distribution commit and has no workspace path, so
 this directory can be copied to another repository and built there. CTN
-chooses the installed provider and model.
+chooses the installed provider and model. Core ML chooses the device, so a request
+that names one is refused with `invalid_input`.
 
 From this directory, build and seal the private guest on macOS. `package.sh`
 uses generic `ext package pack` with this adapter’s `descriptor.json` and writes a platform ZIP and `index.json`

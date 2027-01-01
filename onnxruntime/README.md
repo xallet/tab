@@ -9,6 +9,9 @@ The guest keeps the last model it used loaded, so a caller that holds one
 connection open pays for checking and loading it once. It loads the model again
 when the manifest or a model file changes.
 
+A request may name the `device` to run on. `Ext.ML.Windows` 0.1.0 has the CPU
+only, so any other device is refused with `invalid_input`.
+
 The projects pin `Ext.ML.Windows` 0.1.0. `build.py` downloads that published
 NuGet package from `ext-windows-v0.1.0`, verifies its pinned SHA-256 and restores
 its dependencies from NuGet. No project references the Ext workspace. Copy
