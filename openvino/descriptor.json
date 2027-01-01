@@ -1,0 +1,19 @@
+{
+  "apiVersion": "ext.io.pc/v1",
+  "identity": {
+    "id": "openvino",
+    "version": "1.0.0"
+  },
+  "contracts": [
+    {
+      "name": "ext.intelligence.tensor",
+      "version": "v1",
+      "operations": [
+        {
+          "name": "infer",
+          "surface": "action"
+        }
+      ]
+    }
+  ]
+}
