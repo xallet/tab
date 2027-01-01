@@ -5,6 +5,10 @@ the `onnxruntime` provider over Ext JSON lines, verify local model bundles and
 artifact hashes, and run bounded CPU inference. CTN chooses the provider and
 model; installation does not grant trust.
 
+The guest keeps the last model it used loaded, so a caller that holds one
+connection open pays for checking and loading it once. It loads the model again
+when the manifest or a model file changes.
+
 The projects pin `Ext.ML.Windows` 0.1.0. `build.py` downloads that published
 NuGet package from `ext-windows-v0.1.0`, verifies its pinned SHA-256 and restores
 its dependencies from NuGet. No project references the Ext workspace. Copy
@@ -33,6 +37,13 @@ ext package trust onnxruntime
 For Windows, use `--os windows` and the Windows executable. Publish sealed
 archives through an Ext package source; see
 [registry releases](https://github.com/webong/ext/blob/main/docs/source-management.md#publish-an-adapter-release).
+
+`test.py` checks a built guest: its answers, that a changed model is refused and
+a replaced one is loaded. It needs Python 3 only:
+
+```sh
+python3 test.py out/linux-x64/Ext.ML.Linux.Guest
+```
 
 Self-contained .NET executables extract native libraries before the guest
 starts. The host must provide a private writable extraction location through
