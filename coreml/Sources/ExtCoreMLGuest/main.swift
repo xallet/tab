@@ -42,6 +42,7 @@ private struct InferRequest: Decodable {
     let root: String
     let reference: String
     let inputs: [MLTensor]
+    let device: String?
 }
 
 private struct InferResponse: Encodable {
@@ -100,6 +101,8 @@ private func handle(_ call: Call) throws -> Data {
         guard request.root.hasPrefix("/"), request.root.utf8.count <= 4096 else {
             throw RequestError.invalid
         }
+        // Core ML places the model itself, so a device the caller names can't be promised.
+        guard request.device == nil else { throw RequestError.invalid }
         try tensorBytes(request.inputs)
         reference = try modelReference(request.reference)
     } catch {

@@ -51,7 +51,7 @@ class Guest:
         self.process.stdin.flush()
         return json.loads(self.process.stdout.readline())
 
-    def infer(self, root, name, values):
+    def infer(self, root, name, values, **options):
         """The output's values, or the error code."""
         tensor = {"shape": [1, 2], "format": "float32", "data": base64.b64encode(struct.pack("<2f", *values)).decode()}
         answer = self.send({
@@ -59,7 +59,7 @@ class Guest:
             "operation": "infer", "surface": "action",
             "payload": {"apiVersion": "ext.io/v1", "kind": "request", "verb": "execute", "claim": "test",
                         "capability": "ext.intelligence.tensor/v1",
-                        "data": {"root": root, "reference": f"onnxruntime/{name}@1", "inputs": [tensor]}}})
+                        "data": {"root": root, "reference": f"onnxruntime/{name}@1", "inputs": [tensor], **options}}})
         if "error" in answer:
             return answer["error"]["code"]
         return struct.unpack("<2f", base64.b64decode(answer["payload"]["data"]["outputs"][0]["data"]))
@@ -86,6 +86,12 @@ def main():
     assert guest.infer(root, "first", (2, 3)) == (2, 3)
     assert guest.infer(root, "first", (4, 5)) == (4, 5)
     assert guest.infer(root, "second", (2, 3)) == (-2, -3)
+    assert guest.infer(root, "first", (2, 3)) == (2, 3)
+
+    # The library runs on the CPU only, and a device it can't use is never replaced by the CPU.
+    assert guest.infer(root, "first", (2, 3), device="cpu") == (2, 3)
+    for device in ("gpu", "npu", "neuralEngine", "abacus"):
+        assert guest.infer(root, "first", (2, 3), device=device) == "invalid_input", device
     assert guest.infer(root, "first", (2, 3)) == (2, 3)
 
     # Other bytes under the same digest are refused, though the first model is loaded.
