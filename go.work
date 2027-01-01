@@ -8,6 +8,7 @@ use (
 	./chrome
 	./chromium
 	./comet
+	./cuda
 	./dia
 	./edge
 	./firefox
@@ -17,11 +18,13 @@ use (
 	./inference
 	./librewolf
 	./ollama
+	./onnxruntime/engine
 	./openai
 	./openvino
 	./opera
 	./safari
 	./tensor
+	./tensorrt
 	./vivaldi
 	./waterfox
 	./whale
@@ -33,6 +36,7 @@ replace xallet.app/tab/chromium v0.0.0 => ./chromium
 replace xallet.app/tab/firefox v0.0.0 => ./firefox
 replace xallet.app/tab/openai v0.0.0 => ./openai
 replace xallet.app/tab/inference v0.0.0 => ./inference
+replace xallet.app/tab/onnxruntime/engine v0.0.0 => ./onnxruntime/engine
 replace xallet.app/tab/tensor v0.0.0 => ./tensor
 
 // ext publishes no tags for several modules these adapters need (pkg/ext-go/core,
