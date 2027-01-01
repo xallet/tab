@@ -1,5 +1,9 @@
 # CUDA provider
 
+> **Not tested on an NVIDIA card yet**, and not built on Windows. What has been checked is that
+> it refuses a machine where CUDA can't start. Run the card test [below](#build-and-test)
+> before you rely on it.
+
 Runs `.onnx` models on an NVIDIA card with CUDA, as the `cuda` provider of
 `ext.intelligence.tensor/v1`. It checks a model against its manifest and keeps the last
 one loaded.

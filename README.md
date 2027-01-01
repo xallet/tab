@@ -10,7 +10,7 @@ Ext adapters for browsers and AI.
 | WebKit | `safari` |
 | AI providers | `anthropic`, `openai`, `gemini`, `ollama` (`inference` is the contract code they share) |
 | Coding agents | `claude_code`, `codex` |
-| Model runtimes (`ext.intelligence.tensor/v1`) | `coreml`, `onnxruntime`, `cuda`, `tensorrt`, `openvino` (`tensor` is the code the last three share) |
+| Model runtimes (`ext.intelligence.tensor/v1`) | `coreml`, `onnxruntime`, `cuda`, `tensorrt`, `openvino` (`tensor` is the code the last three share; `cuda` and `tensorrt` are not tested on an NVIDIA card yet) |
 | Display engines (`display.engine/v1`) | `safari_mcp` |
 
 ## Relationship to ext
