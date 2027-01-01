@@ -31,7 +31,7 @@
     }
   ],
   "metadata": {
-    "ctx.adapter/v1": {
+    "ext.adapter/v1": {
       "browser_query_priority": 20,
       "description": "First-party Microsoft Edge browser provider",
       "display_name": "Microsoft Edge",
