@@ -327,14 +327,19 @@ func setFinish(resp *inference.GenerationResponse, s string) {
 	}
 }
 
-// mapOpenAIError maps an OpenAI error response to an inference.RemoteError.
+// mapOpenAIError maps an OpenAI error response to an inference.RemoteError. The status decides
+// what it is precise about: OpenAI-compatible servers give a 429 or a 401 many error types
+// ("insufficient_quota", "tokens", "invalid_request_error") or none.
 func mapOpenAIError(raw []byte, statusCode int) error {
+	code := mapStatusCode(statusCode)
+	switch statusCode {
+	case http.StatusUnauthorized, http.StatusForbidden, http.StatusTooManyRequests:
+		return inference.NewRemoteError(code, code.Error(), "openai")
+	}
 	var oerr openAIErrorResponse
 	if err := json.Unmarshal(raw, &oerr); err != nil {
-		return inference.NewRemoteError(mapStatusCode(statusCode),
-			"provider error", "openai")
+		return inference.NewRemoteError(code, "provider error", "openai")
 	}
-	code := inference.ErrInvalidResponse
 	switch oerr.Error.Type {
 	case "invalid_request_error":
 		code = inference.ErrInvalidRequest

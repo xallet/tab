@@ -31,7 +31,7 @@
     }
   ],
   "metadata": {
-    "ctx.adapter/v1": {
+    "ext.adapter/v1": {
       "browser_query_priority": 10,
       "description": "First-party Google Chrome browser provider",
       "display_name": "Google Chrome",

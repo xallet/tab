@@ -71,3 +71,48 @@ func TestIncompleteStreamFails(t *testing.T) {
 		t.Fatalf("truncated stream accepted: %v", err)
 	}
 }
+
+func TestErrorsAreNamedByStatusThenType(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		status int
+		body   string
+		want   error
+	}{
+		{"rate limit", 429, `{"error":{"type":"rate_limit_error"}}`, inference.ErrRateLimit},
+		{"quota", 429, `{"error":{"type":"insufficient_quota"}}`, inference.ErrRateLimit},
+		{"token limit", 429, `{"error":{"type":"tokens"}}`, inference.ErrRateLimit},
+		{"429 without a type", 429, `{"error":{"message":"slow down"}}`, inference.ErrRateLimit},
+		{"429 that is not JSON", 429, `slow down`, inference.ErrRateLimit},
+		{"429 with a string error", 429, `{"error":"slow down"}`, inference.ErrRateLimit},
+		{"bad key", 401, `{"error":{"type":"invalid_request_error","code":"invalid_api_key"}}`, inference.ErrAuthentication},
+		{"forbidden", 403, `{"error":{"type":"other"}}`, inference.ErrAuthorization},
+		{"bad request", 400, `{"error":{"type":"invalid_request_error"}}`, inference.ErrInvalidRequest},
+		{"unknown type", 400, `{"error":{"type":"other"}}`, inference.ErrInvalidRequest},
+		{"no such model", 404, `{"error":{"type":"not_found_error"}}`, inference.ErrUnavailable},
+		{"server failure", 503, `{"error":{"type":"server_error"}}`, inference.ErrUnavailable},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(c.status)
+				_, _ = w.Write([]byte(c.body))
+			}))
+			defer server.Close()
+			p, err := NewProvider(server.URL+"/v1", "secret")
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := inference.GenerationRequest{Model: "test-model", Messages: []inference.Message{{Role: inference.RoleUser, Parts: []inference.Part{{Kind: inference.PartKindText, Text: "hello"}}}}}
+			if _, err := p.Generate(context.Background(), req); !errors.Is(err, c.want) {
+				t.Errorf("Generate: %v, want %v", err, c.want)
+			}
+			sink := inference.SinkFunc(func(context.Context, inference.GenerationEvent) error { return nil })
+			if _, err := p.Stream(context.Background(), req, sink); !errors.Is(err, c.want) {
+				t.Errorf("Stream: %v, want %v", err, c.want)
+			}
+			if _, err := p.ListModels(context.Background()); !errors.Is(err, c.want) {
+				t.Errorf("ListModels: %v, want %v", err, c.want)
+			}
+		})
+	}
+}
