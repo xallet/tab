@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Webong.Ext.ML.Windows;
@@ -8,6 +9,9 @@ using Webong.Ext.ML.Windows;
 const string ApiVersion = "ext.io.pc/v1";
 const int MaxFrameBytes = 24 << 20;
 const int MaxTensorBytes = 16 << 20;
+// The last model used, and what its files looked like when it was verified.
+MlSession? session = null;
+var sessionKey = "";
 var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     PropertyNameCaseInsensitive = true };
 
@@ -157,14 +161,18 @@ TensorWire[] Infer(InferRequest body)
     if (new FileInfo(manifestPath).Length > 64 << 10 ||
         (File.GetAttributes(manifestPath) & FileAttributes.ReparsePoint) != 0)
         throw new InvalidDataException("invalid model manifest");
-    using var manifest = JsonDocument.Parse(File.ReadAllBytes(manifestPath));
+    var manifestBytes = File.ReadAllBytes(manifestPath);
+    using var manifest = JsonDocument.Parse(manifestBytes);
     var meta = manifest.RootElement;
     if (meta.GetProperty("apiVersion").GetString() != "content.model/v1" ||
         meta.GetProperty("provider").GetString() != provider ||
         meta.GetProperty("name").GetString() != name ||
         meta.GetProperty("version").GetString() != version)
         throw new InvalidDataException("model identity changed");
+    // The loaded model stays the verified one while its manifest and files are untouched.
+    var seen = new List<string> { modelDirectory, Stamp(manifestPath), Encoding.UTF8.GetString(manifestBytes) };
     string? modelFile = null;
+    var files = new List<(string Path, string Digest)>();
     foreach (var artifact in meta.GetProperty("artifacts").EnumerateArray())
     {
         var fileName = artifact.GetProperty("file").GetString();
@@ -174,9 +182,8 @@ TensorWire[] Infer(InferRequest body)
         var path = Path.Combine(modelDirectory, fileName);
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("linked model artifact");
-        using var file = File.OpenRead(path);
-        var actual = Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant();
-        if (actual != digest) throw new InvalidDataException("model artifact changed");
+        files.Add((path, digest));
+        seen.Add(Stamp(path));
         if (artifact.GetProperty("role").GetString() == "model")
         {
             if (modelFile is not null || !fileName.EndsWith(".onnx", StringComparison.Ordinal))
@@ -185,9 +192,23 @@ TensorWire[] Infer(InferRequest body)
         }
     }
     if (modelFile is null) throw new InvalidDataException("missing ONNX model");
-    using var backend = new SystemMl(modelFile, new MlPolicy(modelFile,
-        MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes));
-    var outputs = backend.Infer(inputs);
+    var key = string.Join("\n", seen);
+    if (session is null || key != sessionKey)
+    {
+        session?.Dispose();
+        session = null;
+        foreach (var (path, digest) in files)
+        {
+            using var file = File.OpenRead(path);
+            if (Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant() != digest)
+                throw new InvalidDataException("model artifact changed");
+        }
+        using var backend = new SystemMl(modelFile, new MlPolicy(modelFile,
+            MaxInputTensors: 64, MaxOutputTensors: 64, MaxTensorBytes: MaxTensorBytes));
+        session = backend.LoadSession();
+        sessionKey = key;
+    }
+    var outputs = session.Infer(inputs);
     if (outputs.Length is < 1 or > 64) throw new InvalidDataException("invalid output count");
     total = 0;
     var wire = new TensorWire[outputs.Length];
@@ -200,6 +221,12 @@ TensorWire[] Infer(InferRequest body)
         wire[i] = new TensorWire(tensor.Shape, tensor.Data, tensor.Format);
     }
     return wire;
+}
+
+static string Stamp(string path)
+{
+    var file = new FileInfo(path);
+    return $"{path} {file.Length} {file.LastWriteTimeUtc.Ticks} {file.CreationTimeUtc.Ticks}";
 }
 
 static bool SafePart(string value) => value.Length is > 0 and <= 128 &&
