@@ -14,7 +14,7 @@ import (
 // Keep these in sync with descriptor.json.
 const (
 	id      = "openvino"
-	version = "1.0.0"
+	version = "0.1.0"
 )
 
 func main() {

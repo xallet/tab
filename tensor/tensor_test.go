@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/webong/ext/pkg/ext-go/engine/plugin"
@@ -19,6 +20,9 @@ func TestContractCases(t *testing.T) {
 	data, err := os.ReadFile("testdata/v1/cases.json")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" { // where /models has no drive, so it isn't absolute
+		data = bytes.ReplaceAll(data, []byte(`"root": "/models"`), []byte(`"root": "C:/models"`))
 	}
 	var suite struct {
 		Cases []struct {

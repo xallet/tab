@@ -2,7 +2,7 @@
   "apiVersion": "ext.io.pc/v1",
   "identity": {
     "id": "openvino",
-    "version": "1.0.0"
+    "version": "0.1.0"
   },
   "contracts": [
     {

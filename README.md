@@ -38,3 +38,17 @@ older commit messages point at ext's pull requests.
 go vet ./<adapter>/...
 go test ./<adapter>/...
 ```
+
+## Releasing
+
+The release workflow publishes `openvino`, `cuda` and `tensorrt`. Set the version in the
+adapter's `main.go` and `descriptor.json`, merge that, and push the tag `ADAPTER-vX.Y.Z`
+(for example `openvino-v0.1.0`). It tests and builds the adapter on each system, packs it with
+`scripts/release.sh`, and attaches the archives and their `index.json` to a GitHub release.
+Users install it with:
+
+```sh
+ext source add ADAPTER https://github.com/xallet/tab/releases/download/ADAPTER-vX.Y.Z/index.json
+ext package install --source ADAPTER
+ext package trust ADAPTER
+```

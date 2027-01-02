@@ -1,0 +1,183 @@
+# The model runtime adapters openvino, cuda and tensorrt. A pushed tag ADAPTER-vX.Y.Z
+# tests and builds that adapter and publishes a GitHub release of it, with a sealed
+# archive for each target and the index.json that ext installs from. A pull request that
+# touches one of them does everything but publish.
+#
+# No runner here has an NVIDIA card, an Intel graphics card or an NPU: openvino runs its
+# models on the CPU, and cuda and tensorrt have to refuse.
+name: release
+
+on:
+  push:
+    tags: ['openvino-v*', 'cuda-v*', 'tensorrt-v*']
+  pull_request:
+    paths:
+      - 'openvino/**'
+      - 'cuda/**'
+      - 'tensorrt/**'
+      - 'tensor/**'
+      - 'onnxruntime/engine/**'
+      - 'go.work*'
+      - 'scripts/release.sh'
+      - '.github/workflows/release.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      adapters: ${{ steps.plan.outputs.adapters }}
+    steps:
+      - id: plan
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) echo "adapters=[\"${GITHUB_REF_NAME%-v*}\"]" ;;
+            *) echo 'adapters=["openvino","cuda","tensorrt"]' ;;
+          esac >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: ${{ fromJSON(needs.plan.outputs.adapters) }}
+        # The oldest Ubuntu here, so that the programs start on older systems too.
+        runner: [ubuntu-22.04, ubuntu-22.04-arm, windows-latest]
+        exclude:
+          # ONNX Runtime has no CUDA build for Linux on ARM.
+          - { adapter: cuda, runner: ubuntu-22.04-arm }
+          - { adapter: tensorrt, runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      ADAPTER: ${{ matrix.adapter }}
+      OPENVINO: https://storage.openvinotoolkit.org/repositories/openvino/packages/2026.5
+      ONNXRUNTIME: https://github.com/microsoft/onnxruntime/releases/download/v1.32.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.x
+          cache-dependency-path: go.work.sum
+      - name: Install the runtime the adapter opens
+        run: |
+          case "$ADAPTER $RUNNER_OS $RUNNER_ARCH" in
+            "openvino Linux X64")
+              url=$OPENVINO/linux/openvino_toolkit_ubuntu22_2026.5.0.23836.73088206582_x86_64.tgz
+              sha256=7ff3905569aad94b21abc6460e6221580036b7d8458496b38997dfc14b51a54b
+              library=runtime/lib/intel64/libopenvino_c.so ;;
+            "openvino Linux ARM64")
+              url=$OPENVINO/linux/openvino_toolkit_ubuntu22_2026.5.0.23836.73088206582_arm64.tgz
+              sha256=794bb6f716259e682ce7fba6a004378396244a0b54583022dc3195c5c3e2e2bf
+              library=runtime/lib/aarch64/libopenvino_c.so ;;
+            "openvino Windows X64")
+              url=$OPENVINO/windows/openvino_toolkit_windows_2026.5.0.23836.73088206582_x86_64.zip
+              sha256=635077ef0df72a9dea146b43373a854cdc700a3bb5b5ce358f3b054e0b8241e4
+              library=runtime/bin/intel64/Release/openvino_c.dll ;;
+            *" Linux X64")
+              url=$ONNXRUNTIME/onnxruntime-linux-x64-gpu_cuda12-1.32.0.tgz
+              sha256=78d4893569fb3a9ed61cb860a89241133c33e09b08d25043a1b6e72bd918099b
+              library=lib/libonnxruntime.so ;;
+            *" Windows X64")
+              url=$ONNXRUNTIME/onnxruntime-win-x64-gpu_cuda12-1.32.0.zip
+              sha256=11b2ee6bc3c25b559503ec52eca14515d6e38dc4c532cc3017644b0f01d83a39
+              library=lib/onnxruntime.dll ;;
+            *) echo "no runtime for $ADAPTER on $RUNNER_OS $RUNNER_ARCH" >&2; exit 1 ;;
+          esac
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o runtime-archive "$url"
+          echo "$sha256  runtime-archive" | sha256sum -c -
+          mkdir runtime-files
+          if [ "$RUNNER_OS" = Windows ]; then 7z x -oruntime-files runtime-archive >/dev/null; else tar -xzf runtime-archive -C runtime-files; fi
+          rm runtime-archive
+          found=$(ls -d "$PWD"/runtime-files/*/"$library")
+          if [ "$RUNNER_OS" = Windows ]; then found=$(cygpath -w "$found"); fi
+          echo "EXT_ADAPTER_VALUE_LIBRARY=$found" >> "$GITHUB_ENV"
+      - name: Test
+        run: |
+          tests=(./tensor/... "./$ADAPTER/...")
+          [ "$ADAPTER" = openvino ] || tests+=(./onnxruntime/engine/...)
+          go vet "${tests[@]}"
+          go test -v "${tests[@]}"
+      - name: Build
+        run: |
+          build() { GOOS=$1 GOARCH=$2 go build -trimpath -ldflags=-s -o "bin/$ADAPTER-$1-$2$3" "./$ADAPTER"; }
+          case "$ADAPTER $RUNNER_OS $RUNNER_ARCH" in
+            "openvino Linux X64") export CGO_ENABLED=0; build linux amd64 ""; build darwin arm64 "" ;;
+            "openvino Linux ARM64") CGO_ENABLED=0 build linux arm64 "" ;;
+            *" Linux X64") CGO_ENABLED=1 build linux amd64 "" ;;
+            "openvino Windows X64") CGO_ENABLED=0 build windows amd64 .exe ;;
+            *" Windows X64") CGO_ENABLED=1 build windows amd64 .exe ;;
+          esac
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bin-${{ matrix.adapter }}-${{ matrix.runner }}
+          path: bin
+          if-no-files-found: error
+
+  package:
+    needs: [plan, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: ${{ fromJSON(needs.plan.outputs.adapters) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ADAPTER: ${{ matrix.adapter }}
+      EXT_VERSION: 0.7.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.x
+          cache-dependency-path: go.work.sum
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: bin-${{ matrix.adapter }}-*
+          path: bin
+          merge-multiple: true
+      - name: Install ext
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/ext"
+          gh release download "ext-v$EXT_VERSION" --repo webong/ext --pattern ext-linux-amd64.tar.gz --pattern checksums.txt --dir "$dir"
+          (cd "$dir" && grep ' ext-linux-amd64.tar.gz$' checksums.txt | sha256sum -c - && tar -xzf ext-linux-amd64.tar.gz)
+          echo "EXT=$dir/ext/bin/ext" >> "$GITHUB_ENV"
+      - name: Build the archives and the index
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) version=${GITHUB_REF_NAME##*-v} ;;
+            *) version=$(jq -r .identity.version "$ADAPTER/descriptor.json") ;;
+          esac
+          scripts/release.sh "$ADAPTER" "$version" bin dist
+      - name: Install the package
+        run: |
+          archive=$(ls dist/"$ADAPTER"-*-linux-amd64.zip)
+          "$EXT" package install "$archive" --sha256 "$(sha256sum "$archive" | cut -d' ' -f1)"
+          "$EXT" package trust "$ADAPTER"
+          "$EXT" package verify "$ADAPTER"
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          note=
+          if [ "$ADAPTER" != openvino ]; then note="**Not tested on an NVIDIA card yet.** "; fi
+          gh release create "$tag" dist/* --verify-tag --title "$tag" --notes "${note}What it needs and its settings are in the [README](https://github.com/$GITHUB_REPOSITORY/blob/$tag/$ADAPTER/README.md).
+
+          Install with:
+
+          \`\`\`sh
+          ext source add $ADAPTER https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/index.json
+          ext package install --source $ADAPTER
+          ext package trust $ADAPTER
+          \`\`\`"
